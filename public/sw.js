@@ -1,5 +1,5 @@
 // 圏外でも開けるように、一度開いた画面を端末に残す。つながるときは新しい版を優先する
-const C = 'b1-guide-v2'
+const C = 'b1-guide-v3'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))
 self.addEventListener('message', e => { if (e.data?.type === 'cache') e.waitUntil(caches.open(C).then(c => Promise.all(e.data.urls.map(u => c.add(u).catch(() => {}))))) })
