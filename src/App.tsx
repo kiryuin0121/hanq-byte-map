@@ -1,0 +1,69 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { DESTS, destById, spoken, type Dest } from './data/dests.ts'
+import { NOT_HERE } from './data/facilities.ts'
+import { search, type Hit } from './lib/search.ts'
+import { SearchBox } from './components/SearchBox.tsx'
+import { QuickButtons } from './components/QuickButtons.tsx'
+import { ResultCard } from './components/ResultCard.tsx'
+import { FloorMap } from './components/FloorMap.tsx'
+
+const fromHash = () => destById(decodeURIComponent(location.hash.slice(1)))
+export default function App() {
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState<{ d: Dest; via?: string } | null>(() => { const d = fromHash(); return d ? { d } : null })
+  const [picked, setPicked] = useState<Dest[] | null>(null)
+  const [browse, setBrowse] = useState(false)
+  const top = useRef<HTMLDivElement>(null)
+  const res = useMemo(() => search(q), [q])
+
+  useEffect(() => { const f = () => { const d = fromHash(); setSel(s => (d ? (s?.d === d ? s : { d }) : null)); if (d) { setPicked(null); setBrowse(false) } }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  const choose = (d: Dest, via?: string) => {
+    setSel({ d, via }); setQ(''); setPicked(null); setBrowse(false)
+    if (fromHash() !== d) location.hash = encodeURIComponent(d.id)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    top.current?.scrollIntoView({ block: 'start' })
+  }
+  const type = (s: string) => { setQ(s); setPicked(null); setBrowse(false) }
+  const typing = q.trim() !== ''
+  const row = (h: Hit) => (
+    <li key={h.dest.id}><button onClick={() => choose(h.dest, h.via)}>
+      <b>{h.dest.icon ? h.dest.icon + ' ' : ''}{h.dest.name}</b>
+      <span>{h.via ? `${h.via} のお店・` : ''}{h.dest.area}{!h.via && h.dest.items.length ? `・${h.dest.items.slice(0, 2).join('、')}` : ''}</span>
+    </button></li>
+  )
+  return (
+    <div className="app" ref={top}>
+      <header><SearchBox value={q} onChange={type} onEnter={() => { if (!res.answer && res.hits[0]) choose(res.hits[0].dest, res.hits[0].via) }} /></header>
+      {!typing && <QuickButtons onPick={type} onDest={id => choose(destById(id)!)} onBrowse={() => { setBrowse(b => !b); setPicked(null) }} browsing={browse} slim={!!sel && !browse && !picked} />}
+      <main>
+        {typing && <section className="results" aria-live="polite">
+          {res.answer && <div className="answer">
+            <h1>{res.answer.title}</h1>
+            <blockquote>「{res.answer.say}」</blockquote>
+            {res.answer.note && <p>{res.answer.note}</p>}
+            {res.answer.to.length > 0 && <ul>{res.answer.to.map(id => row({ dest: destById(id)!, score: 1, sure: true }))}</ul>}
+          </div>}
+          {res.answer && res.hits.length > 0 && <h2>名前で見つかったもの</h2>}
+          {res.hits.length > 0 && <ul>{res.hits.map(row)}</ul>}
+          {res.maybe.length > 0 && <>
+            <h2>もしかして（音や字が似ています）</h2>
+            <p className="ask">「{spoken(res.maybe[0].dest.name)}{res.maybe[0].dest.kind === 'shop' ? 'さん' : ''}でしょうか？」と、お客様に確かめてから選んでください。</p>
+            <ul className="maybe">{res.maybe.map(row)}</ul>
+          </>}
+          {!res.hits.length && !res.answer && <div className="none">
+            <p>{res.maybe.length ? 'この中になければ' : 'B1の案内図では見つかりませんでした。ひらがなでも試してみてください。'}</p>
+            <blockquote>「{NOT_HERE}」</blockquote>
+            <button onClick={() => choose(destById('f-info')!)}>ℹ️ インフォメーションへの案内を見る</button>
+          </div>}
+        </section>}
+        {!typing && picked && <section className="results"><h2>この売場のお店</h2><ul>{picked.map(d => row({ dest: d, score: 1, sure: true }))}</ul></section>}
+        {!typing && browse && <section className="browse">
+          {[...new Set(DESTS.map(d => d.area))].map(a => <details key={a}><summary>{a}</summary><div>{DESTS.filter(d => d.area === a).sort((x, y) => x.yomi.localeCompare(y.yomi, 'ja')).map(d => <button key={d.id} onClick={() => choose(d)}>{d.name}</button>)}</div></details>)}
+        </section>}
+        {!typing && !picked && !browse && sel && <ResultCard dest={sel.d} via={sel.via} onDest={choose} />}
+        {!typing && <FloorMap dest={sel?.d ?? null} onPick={ds => (ds.length === 1 ? choose(ds[0]) : (setPicked(ds), setBrowse(false), top.current?.scrollIntoView({ block: 'start' })))} />}
+        {!typing && <footer>地図は公式フロアガイド（2026年11月版）を参考にした略図です。催しや改装で変わることがあります。</footer>}
+      </main>
+    </div>
+  )
+}

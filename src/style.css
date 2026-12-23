@@ -1,0 +1,47 @@
+:root { --ink: #2b2226; --sub: #6d5f65; --line: #ddd3d6; --accent: #6b1f35; --go: #c8102e; color-scheme: light; --yogashi: #bfe0dc; --wagashi: #cbdaf6; --sozai: #e5cfeb; --pan: #dbe3b8; --event: #f3e2a4; --service: #e3d3c5 }
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.6 -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif }
+button { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 8px; min-height: 44px; padding: 6px 13px; cursor: pointer; touch-action: manipulation }
+button:active { background: #f4eaed }
+:focus-visible { outline: 3px solid #2867c7; outline-offset: 2px }
+.app { max-width: 720px; margin: 0 auto; padding: 0 14px calc(20px + env(safe-area-inset-bottom)) }
+header { position: sticky; top: 0; z-index: 5; background: #fff; padding: calc(10px + env(safe-area-inset-top)) 0 8px }
+form { position: relative }
+input { width: 100%; height: 52px; font-size: 18px; color: var(--ink); background: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 0 50px 0 14px }
+input::placeholder { color: #85767c; font-size: 16px }
+form button { position: absolute; right: 4px; top: 4px; border: 0; width: 44px; padding: 0 }
+nav { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 12px }
+nav button { padding: 6px 10px; font-size: 15px; font-weight: 600 }
+.card { border-top: 1px solid var(--line); padding: 10px 0 12px }
+h1 { font-size: 20px; line-height: 1.4; margin: 0 0 8px }
+h1 small { font-size: 15px; font-weight: 500; color: var(--sub) }
+h1 span { font-size: 13px; font-weight: 500; color: var(--sub); margin-left: 8px; white-space: nowrap }
+.hand { display: flex; align-items: center; gap: 13px }
+.hand svg { width: 74px; flex: none } .hand circle { fill: #fbeef1 } .hand path { fill: var(--go) }
+.hand p { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.45 } .hand small { display: block; font-weight: 400; font-size: 13px; color: var(--sub) }
+.card blockquote { margin: 11px 0; font-size: 21px; line-height: 1.65; font-weight: 600; text-wrap: pretty }
+details { border-top: 1px solid var(--line) } summary { min-height: 44px; padding: 9px 0; cursor: pointer; color: var(--accent); font-weight: 600 } details p { margin: 0 0 12px }
+.chips, .browse details div { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 12px }
+.results ul { list-style: none; margin: 0; padding: 0 } .results li { border-bottom: 1px solid var(--line) }
+.results li button { width: 100%; border: 0; border-radius: 0; text-align: left; padding: 10px 2px } .results b { display: block; font-size: 18px; line-height: 1.4 } .results span { color: var(--sub); font-size: 14px }
+.results h2 { font-size: 16px; margin: 16px 0 2px } .ask { margin: 0 0 4px; color: var(--sub) }
+.none { padding: 14px 0 } .none p { margin: 0 } .none blockquote { margin: 8px 0 14px; font-size: 19px; font-weight: 600 }
+.map { position: relative; border-top: 1px solid var(--line) }
+.map svg { display: block; width: 100%; height: min(66vh, 125vw, 640px); touch-action: none; user-select: none; -webkit-user-select: none; background: #f7f4f2 }
+.map text { text-anchor: middle; fill: var(--ink) }
+.floor { fill: #fff } .wall { fill: none; stroke: #bfb4b0; stroke-width: 9; stroke-linejoin: round }
+.tint { opacity: .33 } .tint polygon { stroke-width: 44; stroke-linejoin: round }
+.yogashi, .block.yogashi polygon { fill: var(--yogashi); stroke: var(--yogashi); background: var(--yogashi) } .wagashi, .block.wagashi polygon { fill: var(--wagashi); stroke: var(--wagashi); background: var(--wagashi) } .sozai, .block.sozai polygon { fill: var(--sozai); stroke: var(--sozai); background: var(--sozai) } .pan, .block.pan polygon { fill: var(--pan); stroke: var(--pan); background: var(--pan) } .event, .block.event polygon { fill: var(--event); background: var(--event) } .service, .block.service polygon { fill: var(--service); background: var(--service) }
+.block { cursor: pointer; stroke: none } .block polygon { stroke: #fff !important; stroke-width: 2 } .block text { stroke: none }
+.block.here polygon { fill: #f4b9c4; stroke: var(--accent) !important; stroke-width: 5 } .block.on polygon { fill: #ffcf4d; stroke: var(--go) !important; stroke-width: 7 }
+.solid { fill: #f1efee; stroke: #8f8583; stroke-width: 2 } .solid.void { fill: #fafafa; stroke: #ccc } .solid.stairs { stroke-dasharray: 6 4 } .fix { font-size: 20px }
+.map .area { font-size: 34px; font-weight: 700; stroke: #fff; stroke-width: 7; paint-order: stroke; pointer-events: none } .area.v { writing-mode: vertical-rl }
+.fac { cursor: pointer } .fac circle { fill: #fff; stroke: #6d5f65; stroke-width: 2 } .fac text { font-size: 27px }
+.route { fill: none; stroke: var(--go); stroke-linejoin: round; stroke-linecap: round; pointer-events: none } .route.back { stroke: #fff }
+.me, .pin { pointer-events: none } .me circle { fill: var(--accent); stroke: #fff; stroke-width: 4 } .me rect { fill: var(--accent) } .map .me text, .map .pin text { fill: #fff; font-weight: 700 } .pin rect, .pin path { fill: var(--go) }
+.zoom { display: flex; gap: 6px; padding: 8px 0; align-items: center } .zoom b { margin-right: auto } .zoom button { min-width: 44px; padding: 0 9px; font-weight: 600 }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 9px 0; padding: 0; font-size: 14px } .legend i { display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; border-radius: 3px }
+footer { color: var(--sub); font-size: 13px }
+.answer { padding: 12px 0 4px } .answer blockquote { margin: 8px 0; font-size: 21px; line-height: 1.6; font-weight: 600; text-wrap: pretty } .answer p { margin: 8px 0; color: var(--sub) }
+nav.slim { flex-wrap: nowrap; overflow-x: auto; margin-right: -14px; padding-right: 14px; scrollbar-width: none } nav.slim button { flex: none }
