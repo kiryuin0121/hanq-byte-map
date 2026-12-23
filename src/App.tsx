@@ -34,7 +34,7 @@ export default function App() {
   return (
     <div className="app" ref={top}>
       <header><SearchBox value={q} onChange={type} onEnter={() => { if (!res.answer && res.hits[0]) choose(res.hits[0].dest, res.hits[0].via) }} /></header>
-      {!typing && <QuickButtons onPick={type} onDest={id => choose(destById(id)!)} onBrowse={() => { setBrowse(b => !b); setPicked(null) }} browsing={browse} slim={!!sel && !browse && !picked} />}
+      {!typing && <QuickButtons onPick={q => { const h = search(q).hits; if (h.length === 1) choose(h[0].dest); else type(q) }} onBrowse={() => { setBrowse(b => !b); setPicked(null) }} browsing={browse} slim={!!sel && !browse && !picked} />}
       <main>
         {typing && <section className="results" aria-live="polite">
           {res.answer && <div className="answer">
