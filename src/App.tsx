@@ -16,13 +16,15 @@ export default function App() {
   const top = useRef<HTMLDivElement>(null)
   const res = useMemo(() => search(q), [q])
 
-  useEffect(() => { const f = () => { const d = fromHash(); setSel(s => (d ? (s?.d === d ? s : { d }) : null)); setPicked(null); if (d) { setQ(''); setBrowse(false) } }; addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f) } }, [])
+  useEffect(() => { const f = () => { const d = fromHash(); setSel(s => (d ? (s?.d === d ? s : { d }) : null)); setPicked(null); setQ(''); if (d) setBrowse(false) }; addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f) } }, [])
   // 候補を二度押ししたとき、入れ替わりに出たボタンが2回目を拾わないようにする
-  const chosen = useRef(0), late = (f: () => void) => { if (performance.now() - chosen.current > 500) f() }
+  const chosen = useRef(0), late = (f: () => void) => { if ((window.event?.timeStamp ?? performance.now()) - chosen.current > 500) f() }
   const choose = (d: Dest, via?: string) => {
     chosen.current = performance.now()
     setSel({ d, via }); setQ(''); setPicked(null); setBrowse(false)
-    if (fromHash() !== d) location.hash = encodeURIComponent(d.id)
+    // 売場の一覧から選んだときは、一覧の分の履歴を置き換える（戻るを空振りさせない）
+    if (picked) history.replaceState(null, '', '#' + encodeURIComponent(d.id))
+    else if (fromHash() !== d) location.hash = encodeURIComponent(d.id)
     ;(document.activeElement as HTMLElement | null)?.blur()
     top.current?.scrollIntoView({ block: 'start' })
   }
@@ -60,7 +62,7 @@ export default function App() {
           {weak && none}
           {res.maybe.length > 0 && <>
             <h2>{weak ? '少しだけ似ている名前' : 'もしかして（音や字が似ています）'}</h2>
-            {!weak && <p className="ask">「{spoken(res.maybe[0].dest.name)}{res.maybe[0].dest.kind === 'shop' ? 'さん' : ''}でしょうか？」と、お客様に確かめてから選んでください。</p>}
+            {!weak && !res.hits.length && <p className="ask">「{spoken(res.maybe[0].dest.name)}{res.maybe[0].dest.kind === 'shop' ? 'さん' : ''}でしょうか？」と、お客様に確かめてから選んでください。</p>}
             <ul className="maybe">{res.maybe.map(row)}</ul>
           </>}
           {!res.hits.length && !res.answer && !weak && none}
@@ -70,7 +72,7 @@ export default function App() {
           {[...new Set(DESTS.map(d => d.area))].map(a => <details key={a}><summary>{a}</summary><div>{DESTS.filter(d => d.area === a).sort((x, y) => x.yomi.localeCompare(y.yomi, 'ja')).map(d => <button key={d.id} onClick={() => choose(d)}>{d.name}</button>)}</div></details>)}
         </section>}
         {!typing && !picked && !browse && sel && <ResultCard dest={sel.d} via={sel.via} onDest={choose} />}
-        {!typing && <FloorMap dest={sel?.d ?? null} onPick={ds => (ds.length === 1 ? choose(ds[0]) : (history.pushState(null, '', location.href), setPicked(ds), setBrowse(false), top.current?.scrollIntoView({ block: 'start' })))} />}
+        {!typing && <FloorMap dest={sel?.d ?? null} onPick={ds => (ds.length === 1 ? choose(ds[0]) : (picked || history.pushState(null, '', location.href), setPicked(ds), setBrowse(false), top.current?.scrollIntoView({ block: 'start' })))} />}
         {!typing && <footer>地図は公式フロアガイド（2026年11月版）を参考にした略図です。催しや改装で変わることがあります。</footer>}
       </main>
     </div>
