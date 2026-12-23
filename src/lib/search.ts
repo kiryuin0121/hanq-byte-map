@@ -4,6 +4,8 @@ import { GENRES, ITEM_YOMI } from '../data/keywords.ts'
 import { isKana, morae, norm, romaji, similar, type Mora } from './phonetic.ts'
 
 export type Hit = { dest: Dest; score: number; sure: boolean; via?: string }
+/** これ以上似ていれば「〇〇さんでしょうか？」と聞き返す（館外の店66語・聞き間違い22語で決めた境目） */
+export const SURE_ENOUGH = 0.82
 type Key = { n: string; m: Mora[]; via?: string; w: number }
 const key = (s: string, w: number, via?: string): Key => { const n = norm(s); return { n, m: isKana(n) ? morae(n) : [], w, via } }
 const INDEX = DESTS.map(d => ({

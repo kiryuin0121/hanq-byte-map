@@ -49,3 +49,5 @@ nav.slim { flex-wrap: nowrap; overflow-x: auto; margin-right: -14px; padding-rig
 .zoom button:disabled { color: #a79ba0; background: #f7f4f2; cursor: default } .zoom small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); line-height: 1.3 }
 .map .hit { font-weight: 700; fill: #a30b24 }
 .block.here.on polygon { fill: #dce8fb; stroke: #1a66d6 !important }
+.map .mark { font-weight: 700; stroke: #fff; stroke-linejoin: round; paint-order: stroke; pointer-events: none } .updown { fill: #5b4e54; pointer-events: none } .fac text { font-weight: 700; fill: #5b4e54 }
+.block.land polygon { stroke: #5b4e54 !important; stroke-width: 4 }

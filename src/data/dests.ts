@@ -3,7 +3,7 @@ import { FACILITIES } from './facilities.ts'
 import { BY_SHOP, SCRIPTS, type Script } from './scripts.ts'
 import { SHOPS } from './shops.ts'
 
-export type Dest = { id: string; name: string; yomi: string; alias: string[]; items: string[]; block?: Block; at: P; goal?: P; icon?: string; area: string; far: number; script: Script; kind: 'shop' | 'event' | 'facility' }
+export type Dest = { id: string; name: string; yomi: string; alias: string[]; items: string[]; block?: Block; at: P; goal?: P; area: string; far: number; script: Script; kind: 'shop' | 'event' | 'facility' }
 const AREA = { wagashi: '和菓子売場', yogashi: '洋菓子売場', pan: 'パン', sozai: 'お惣菜・お弁当', event: '催し', service: 'サービス' }
 const EVENT_YOMI: Record<string, string> = { meika: 'めいかめいひんさいじしきおりおり', senn: 'にほんのめいかせん', meikasai: 'にほんのめいかさい', foodstage: 'ふーどすてーじ', sweets1: 'すいーついべんといち', season: 'しーずんいべんと', sweets3: 'すいーついべんとさん', bakeryevent: 'すいーつあんどべーかりーいべんと', tree: 'つりーてらす', tree2: 'つりーてらすに', sweets2: 'すいーついべんとに', ippin: 'いっぴんほうし', deli2: 'でりかいべんとに', gohan: 'ごはんさいじき', delievent: 'でりかいべんと' }
 export const center = (pts: P[]): P => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] }

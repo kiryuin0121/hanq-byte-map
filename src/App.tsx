@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DESTS, destById, spoken, type Dest } from './data/dests.ts'
 import { NOT_HERE } from './data/facilities.ts'
-import { search, type Hit } from './lib/search.ts'
+import { search, SURE_ENOUGH, type Hit } from './lib/search.ts'
 import { SearchBox } from './components/SearchBox.tsx'
 import { QuickButtons } from './components/QuickButtons.tsx'
 import { ResultCard } from './components/ResultCard.tsx'
@@ -25,9 +25,18 @@ export default function App() {
   }
   const type = (s: string) => { setQ(s); setPicked(null); setBrowse(false) }
   const typing = q.trim() !== ''
+  // 似方が弱い候補しかないときは、店名を聞き返さず「見当たりません」を先に出す
+  const weak = !res.hits.length && !res.answer && (res.maybe[0]?.score ?? 0) < SURE_ENOUGH
+  const none = (
+    <div className="none">
+      <p>{!res.maybe.length ? 'B1の案内図では見つかりませんでした。ひらがなでも試してみてください。' : weak ? 'B1の案内図では、はっきり合うお店が見つかりませんでした。' : 'この中になければ'}</p>
+      <blockquote>「{NOT_HERE}」</blockquote>
+      <button onClick={() => choose(destById('f-info')!)}>インフォメーションへの案内を見る</button>
+    </div>
+  )
   const row = (h: Hit) => (
     <li key={h.dest.id}><button onClick={() => choose(h.dest, h.via)}>
-      <b>{h.dest.icon ? h.dest.icon + ' ' : ''}{h.dest.name}</b>
+      <b>{h.dest.name}</b>
       <span>{h.via ? `${h.via} のお店・` : ''}{h.dest.area}{!h.via && h.dest.items.length ? `・${h.dest.items.slice(0, 2).join('、')}` : ''}</span>
     </button></li>
   )
@@ -45,16 +54,13 @@ export default function App() {
           </div>}
           {res.answer && res.hits.length > 0 && <h2>名前で見つかったもの</h2>}
           {res.hits.length > 0 && <ul>{res.hits.map(row)}</ul>}
+          {weak && none}
           {res.maybe.length > 0 && <>
-            <h2>もしかして（音や字が似ています）</h2>
-            <p className="ask">「{spoken(res.maybe[0].dest.name)}{res.maybe[0].dest.kind === 'shop' ? 'さん' : ''}でしょうか？」と、お客様に確かめてから選んでください。</p>
+            <h2>{weak ? '少しだけ似ている名前' : 'もしかして（音や字が似ています）'}</h2>
+            {!weak && <p className="ask">「{spoken(res.maybe[0].dest.name)}{res.maybe[0].dest.kind === 'shop' ? 'さん' : ''}でしょうか？」と、お客様に確かめてから選んでください。</p>}
             <ul className="maybe">{res.maybe.map(row)}</ul>
           </>}
-          {!res.hits.length && !res.answer && <div className="none">
-            <p>{res.maybe.length ? 'この中になければ' : 'B1の案内図では見つかりませんでした。ひらがなでも試してみてください。'}</p>
-            <blockquote>「{NOT_HERE}」</blockquote>
-            <button onClick={() => choose(destById('f-info')!)}>ℹ️ インフォメーションへの案内を見る</button>
-          </div>}
+          {!res.hits.length && !res.answer && !weak && none}
         </section>}
         {!typing && picked && <section className="results"><h2>この売場のお店</h2><ul>{picked.map(d => row({ dest: d, score: 1, sure: true }))}</ul></section>}
         {!typing && browse && <section className="browse">

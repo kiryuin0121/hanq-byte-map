@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AREA_LABELS, BLOCKS, ESC_CONCOURSE, SOLIDS, STAFF, STAIRS, START, WALL, type Block, type Cat, type P } from '../data/map.ts'
 import { center, DESTS, spoken, type Dest } from '../data/dests.ts'
 import { FACILITIES } from '../data/facilities.ts'
+import { overlap, placeLabels, wide, type Box } from '../lib/labels.ts'
+import { landmarks } from '../lib/landmarks.ts'
 import { inside, route } from '../lib/route.ts'
 import { clampView, CONTENT, isClosest, isFull, zoomView, type Size, type View } from '../lib/view.ts'
 
@@ -41,6 +43,10 @@ const BASE = (
     <polygon className="wall" points={str(WALL)} />
   </>
 )
+// 設備の印に入れる文字（出口は番号）
+const MARK: Record<string, string> = { evjr: 'EV', evhanshin: 'EV', evconcourse: 'EV', escdown: '下り', aed: 'AED', locker: '荷物', exit1: '1', exit2: '2', exit3: '3', exit5: '5', exit6: '6' }
+const SHOWN = FACILITIES.filter(f => MARK[f.id])
+const UPDOWN = 'M-6 3 -3-3 0 3ZM1-3H7L4 3Z' // 上りと下りの三角
 const FIX: { x: number; y: number; t: string[]; icon: boolean }[] = [
   { x: 1025, y: 617, t: ['上り・下り', 'エスカレーター'], icon: true }, { x: 473, y: 1409, t: ['上り・下り', 'エスカレーター'], icon: true },
   { x: 1416, y: 831, t: ['エスカレーター'], icon: true }, { x: 1414, y: 762, t: ['階段'], icon: false },
@@ -48,6 +54,7 @@ const FIX: { x: number; y: number; t: string[]; icon: boolean }[] = [
 /** 地図の1目盛りが画面の何pxかから、印の倍率を出す */
 const scale = (v: View, s: Size) => (v.w / s.w) * 0.62
 /** ピンの先を、区画の上の縁に合わせる（区画の中の店名を隠さないため） */
+const boxOf = (b: Block): Box => { const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }
 const topOf = (b: Block): P => { const [x, y] = center(b.pts); let t = Math.min(...b.pts.map(p => p[1])); while (t < y && !inside([x, t + 1], b.pts)) t += 2; return [x, t + 5] }
 /** 道順の線が売場名の上を通るか */
 const crosses = (line: P[], x: number, y: number, w: number, h: number) => line.some((q, i) => i > 0 && Array.from({ length: 41 }, (_, n) => n / 40).some(t => { const p = line[i - 1]; return Math.abs(p[0] + (q[0] - p[0]) * t - x) < w / 2 && Math.abs(p[1] + (q[1] - p[1]) * t - y) < h / 2 }))
@@ -66,19 +73,20 @@ export function FloorMap({ dest, onPick }: { dest: Dest | null; onPick: (d: Dest
   }, [])
   const spot = dest && (dest.block ?? BLOCKS.find(b => dest.id === 'f-' + b.id))
   const at = useMemo<P | null>(() => (dest ? (spot ? topOf(spot) : dest.at) : null), [dest, spot])
-  // 道順・ピン・現在地がすべて入る範囲
+  const lands = useMemo(() => (dest ? landmarks(dest).filter(m => m.block.id !== 'hibika') : []), [dest])
+  // 道順・ピン・現在地・せりふの目印がすべて入る範囲
   const fit = useMemo<View>(() => {
     if (!dest || !at) return clampView(CONTENT, size)
-    const all: P[] = [...line, STAFF, START, dest.at, ...(dest.block?.pts ?? [])], xs = all.map(p => p[0]), ys = all.map(p => p[1])
+    const all: P[] = [...line, STAFF, START, dest.at, ...(dest.block?.pts ?? []), ...lands.map(m => center(m.block.pts))], xs = all.map(p => p[0]), ys = all.map(p => p[1])
     let v = clampView({ x: 0, y: 0, w: 620, h: 620 }, size)
     for (let i = 0; i < 8; i++) {
       const k = scale(v, size), x = Math.min(...xs, hereText(k).left) - 10 * k, y = Math.min(...ys, at[1] - 56 * k, 560) - 12 * k
-      let w = Math.max(...xs) + 40 * k - x, h = Math.max(...ys, hereText(k).bottom) + 16 * k - y
+      let w = Math.max(Math.max(...xs) + 40 * k, ...lands.filter(m => boxOf(m.block)[0] > 1250).map(m => boxOf(m.block)[0] + (wide(m.t) * 11 + 8) * (v.w / size.w))) - x, h = Math.max(...ys, hereText(k).bottom) + 16 * k - y
       const pad = Math.max(0, 560 - w)
       v = clampView({ x: x - pad / 2, y, w: w + pad, h }, size)
     }
     return v
-  }, [dest, at, line, size])
+  }, [dest, at, line, size, lands])
   useEffect(() => setView(fit), [fit])
   const zoom = (k: number, at?: P) => setView(v => zoomView(v, k, size, at))
   const toMap = (x: number, y: number): P => { const m = svg.current!.getScreenCTM()!.inverse(); return [m.a * x + m.e, m.d * y + m.f] }
@@ -98,17 +106,17 @@ export function FloorMap({ dest, onPick }: { dest: Dest | null; onPick: (d: Dest
   const u = view.w / size.w, k = scale(view, size), full = isFull(view, size)
   const legible = (s: number) => s / u >= 6 // 画面上で読めない大きさの文字は出さない
   const name = !dest ? '' : dest.id === 'f-toilet' ? 'トイレは下の階へ' : dest.kind === 'facility' ? dest.name.replace(/（.*/, '') : (SHORT[dest.name] ?? spoken(dest.name))
-  // 区画の中に店名が読める大きさで出ているときは、ピンの横に同じ名前を重ねて書かない
-  const named = !!spot && spot.id !== 'info' && legible(LABEL.get(spot.id)!.size)
-  // 名前はピンの右か左の、道順にかからず、広く空いているほうに書く
-  const room = (r: boolean) => (at ? (r ? view.x + view.w - at[0] : at[0] - view.x) - 22 * k : 0), need = name.length * 19 * k
-  const hits = (r: boolean) => !!at && crosses(line, at[0] + (r ? 1 : -1) * (18 * k + need / 2), at[1] - 22 * k, need, 24 * k)
-  const wide = room(true) >= room(false), right = hits(wide) && !hits(!wide) && room(!wide) >= need * 0.75 ? !wide : wide
-  const fs = Math.min(21 * k, Math.max(13 * k, room(right) / Math.max(1, name.length)))
-  // 左右どちらも道順に重なるなら、ピンの上に書く
-  const over = hits(right), half = (name.length * fs) / 2 + 9 * k, ox = at ? Math.max(view.x + half, Math.min(view.x + view.w - half, at[0])) : 0
+  const clear = (s: number) => s / u >= 9 // 行き先と目印の名前は、これより小さければ大きく書き直す
+  // 区画の中に店名がはっきり読める大きさで出ているときは、ピンの横に同じ名前を重ねて書かない
+  const self = !dest || dest.block?.id === 'hibika'
+  const named = !!spot && spot.id !== 'info' && clear(LABEL.get(spot.id)!.size)
   const here = hereText(k)
+  const hereBox: Box = [here.left, here.y - here.s, here.x, here.bottom]
   const ir = Math.max(25, 7.5 * u)
+  const facs = SHOWN.filter(f => dest?.id !== 'f-' + f.id) // 行き先の設備は、印の代わりにピンを立てる
+  // せりふに出る目印のうち、店名が小さすぎるものは大きく書き直す
+  const small = lands.filter(m => !clear(LABEL.get(m.block.id)!.size)), frame: Box = [view.x, view.y, view.x + view.w, view.y + view.h]
+  const put = placeLabels(self ? null : at, self || named ? null : { t: name, at: at ?? [0, 0], block: spot ? boxOf(spot) : undefined }, small.map(m => ({ t: m.t, at: center(m.block.pts), block: boxOf(m.block) })), line, [hereBox, [STAFF[0] - 9 * k, STAFF[1] - 9 * k, STAFF[0] + 9 * k, STAFF[1] + 9 * k]], frame, u, facs.map(f => [f.at[0] - ir, f.at[1] - ir, f.at[0] + ir, f.at[1] + ir]), spot ? boxOf(spot) : null)
   return (
     <section className="map">
       <div className="zoom"><b>地下1階{full && <small>拡大すると店名が出ます</small>}</b><button aria-label="拡大" disabled={isClosest(view)} onClick={() => zoom(0.6)}>＋</button><button aria-label="縮小" disabled={full} onClick={() => zoom(1 / 0.6)}>－</button><button disabled={full} onClick={() => setView(clampView(CONTENT, size))}>全体</button>{dest && <button onClick={() => setView(fit)}>道順</button>}</div>
@@ -116,23 +124,23 @@ export function FloorMap({ dest, onPick }: { dest: Dest | null; onPick: (d: Dest
         onPointerDown={e => { if (!touch.current.size) moved.current = false; touch.current.set(e.pointerId, [e.clientX, e.clientY]) }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
         {BASE}
         {BLOCKS.map(b => {
-          const l = LABEL.get(b.id)!, read = legible(l.size), lines = read ? l.lines : l.count > 1 && legible(26) ? [l.count + '店'] : [], s = read ? l.size : 26
-          const on = !!dest && (dest.block === b || dest.id === 'f-' + b.id)
+          const l = LABEL.get(b.id)!, read = legible(l.size), on = !!dest && (dest.block === b || dest.id === 'f-' + b.id), again = small.some(m => m.block === b) || (on && !named && l.count === 1), lines = again ? [] : read ? l.lines : l.count > 1 && legible(26) ? [l.count + '店'] : [], s = read ? l.size : 26
           return (
-            <g key={b.id} className={`block ${b.cat}${b.id === 'hibika' ? ' here' : ''}${on ? ' on' : ''}`} onClick={tap(() => pickBlock(b))}>
+            <g key={b.id} className={`block ${b.cat}${b.id === 'hibika' ? ' here' : ''}${on ? ' on' : small.some(m => m.block === b) ? ' land' : ''}`} onClick={tap(() => pickBlock(b))}>
               <polygon points={str(b.pts)} />
               {b.id !== 'hibika' && !(on && b.id === 'info') && <g transform={`rotate(${l.rot} ${l.x} ${l.y})`}>{lines.map((t, i) => <text key={i} x={l.x} y={l.y + (i - (lines.length - 1) / 2) * s * 1.12 + s * 0.35} fontSize={s} className={on && read && (t === name || l.count === 1) ? 'hit' : undefined}>{t}</text>)}</g>}
             </g>
           )
         })}
-        {FIX.map((f, i) => legible(20) ? <g key={i}>{f.t.map((t, j) => <text key={j} className="fix" x={f.x} y={f.y + (j - (f.t.length - 1) / 2) * 27 + 7}>{t}</text>)}</g> : f.icon && <text key={i} className="fix" x={f.x} y={f.y + 4 * u} style={{ fontSize: 12 * u }}>↕️</text>)}
-        {AREA_LABELS.filter(a => { const s = Math.max(34, 12 * u), l = a.t.length * s; return !crosses(line, a.x, a.v ? a.y : a.y - s * 0.35, a.v ? s * 1.4 : l * 1.1, a.v ? l * 1.05 : s * 1.4) }).map((a, i) => <text key={i} className={'area' + (a.v ? ' v' : '')} x={a.x} y={a.y} style={{ fontSize: Math.max(34, 12 * u), strokeWidth: Math.max(7, 2.5 * u) }}>{a.t}</text>)}
-        {FACILITIES.filter(f => !['toilet', 'jr', 'awagashi', 'ayogashi', 'asozai', 'escup', 'eschanshin', 'escconcourse', 'stairs', ...COUNTERS].includes(f.id)).map(f => (
-          <g key={f.id} className="fac" onClick={tap(() => onPick(DESTS.filter(d => d.id === 'f-' + f.id)))}><circle cx={f.at[0]} cy={f.at[1]} r={ir} /><text x={f.at[0]} y={f.at[1] + ir * 0.4} style={{ fontSize: ir * 1.08 }}>{f.id === 'escdown' ? '⬇️' : f.icon}</text></g>))}
+        {FIX.map((f, i) => legible(20) ? <g key={i}>{f.t.map((t, j) => <text key={j} className="fix" x={f.x} y={f.y + (j - (f.t.length - 1) / 2) * 27 + 7}>{t}</text>)}</g> : f.icon && <path key={i} className="updown" d={UPDOWN} transform={`translate(${f.x - 0.5 * u} ${f.y}) scale(${u})`} />)}
+        {AREA_LABELS.filter(a => { const s = Math.max(34, 12 * u), l = a.t.length * s; return !crosses(line, a.x, a.v ? a.y : a.y - s * 0.35, a.v ? s * 1.4 : l * 1.1, a.v ? l * 1.05 : s * 1.4) && ![...put.marks, ...(put.name ? [put.name] : [])].some(m => overlap(m.box, a.v ? [a.x - s * 0.6, a.y - l * 0.52, a.x + s * 0.6, a.y + l * 0.52] : [a.x - l * 0.55, a.y - s, a.x + l * 0.55, a.y + s * 0.3])) }).map((a, i) => <text key={i} className={'area' + (a.v ? ' v' : '')} x={a.x} y={a.y} style={{ fontSize: Math.max(34, 12 * u), strokeWidth: Math.max(7, 2.5 * u) }}>{a.t}</text>)}
+        {facs.map(f => (
+          <g key={f.id} className="fac" onClick={tap(() => onPick(DESTS.filter(d => d.id === 'f-' + f.id)))}><circle cx={f.at[0]} cy={f.at[1]} r={ir} /><text x={f.at[0]} y={f.at[1] + ir * 0.36} style={{ fontSize: ir * (MARK[f.id].length > 2 ? 0.82 : MARK[f.id].length > 1 ? 0.92 : 1.2) }}>{MARK[f.id]}</text></g>))}
         {line.length > 1 && <><polyline className="route back" points={str(line)} strokeWidth={13 * k} /><polyline className="route" points={str(line)} strokeWidth={7 * k} /></>}
+        {put.marks.map((m, i) => <text key={i} className="mark" x={m.x} y={m.y + m.s * 0.35} fontSize={m.s} strokeWidth={3 * u}>{m.t}</text>)}
         {at && dest!.block?.id !== 'hibika' && <g className="pin">
           <path transform={`translate(${at[0]} ${at[1]}) scale(${k})`} d={PIN} /><circle cx={at[0]} cy={at[1] - 23 * k} r={4.6 * k} />
-          {!named && <text x={over ? ox : at[0] + (right ? 16 : -16) * k} y={at[1] - (over ? 41 : 16) * k} fontSize={fs} strokeWidth={5 * k} style={{ textAnchor: over ? 'middle' : right ? 'start' : 'end' }}>{name}</text>}
+          {put.name && <text x={put.name.x} y={put.name.y + put.name.s * 0.35} fontSize={put.name.s} strokeWidth={3 * u}>{put.name.t}</text>}
         </g>}
         <g className="me">
           {!here.beside && <path d={`M${STAFF[0]} ${STAFF[1]}L340 735V905`} strokeWidth={2 * k} />}

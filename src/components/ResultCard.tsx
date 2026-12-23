@@ -7,7 +7,7 @@ export function ResultCard({ dest, via, onDest }: { dest: Dest; via?: string; on
   const self = dest.block?.id === 'hibika'
   return (
     <article className="card">
-      <h1>{via && <small>{via} → </small>}{dest.icon ? dest.icon + ' ' : ''}{dest.name}<span>{dest.area}</span></h1>
+      <h1>{via && <small>{via} → </small>}{dest.name}<span>{dest.area}</span></h1>
       <div className="hand">
         {!self && dest.id !== 'f-ayogashi' && <svg viewBox="-50 -50 100 100" role="img" aria-label={script.hand}><circle r="48" /><path d="M0-36 20 4H8V34H-8V4H-20Z" transform={`rotate(${bearing(dest.at)})`} /></svg>}
         <p><small>しぐさ（自分から見て）</small>{script.hand}</p>
