@@ -7,7 +7,7 @@ import { QuickButtons } from './components/QuickButtons.tsx'
 import { ResultCard } from './components/ResultCard.tsx'
 import { FloorMap } from './components/FloorMap.tsx'
 
-const fromHash = () => destById(decodeURIComponent(location.hash.slice(1)))
+const fromHash = () => { try { return destById(decodeURIComponent(location.hash.slice(1))) } catch { return undefined } }
 export default function App() {
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<{ d: Dest; via?: string } | null>(() => { const d = fromHash(); return d ? { d } : null })
@@ -16,8 +16,11 @@ export default function App() {
   const top = useRef<HTMLDivElement>(null)
   const res = useMemo(() => search(q), [q])
 
-  useEffect(() => { const f = () => { const d = fromHash(); setSel(s => (d ? (s?.d === d ? s : { d }) : null)); if (d) { setPicked(null); setBrowse(false) } }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { const d = fromHash(); setSel(s => (d ? (s?.d === d ? s : { d }) : null)); setPicked(null); if (d) { setQ(''); setBrowse(false) } }; addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f) } }, [])
+  // 候補を二度押ししたとき、入れ替わりに出たボタンが2回目を拾わないようにする
+  const chosen = useRef(0), late = (f: () => void) => { if (performance.now() - chosen.current > 500) f() }
   const choose = (d: Dest, via?: string) => {
+    chosen.current = performance.now()
     setSel({ d, via }); setQ(''); setPicked(null); setBrowse(false)
     if (fromHash() !== d) location.hash = encodeURIComponent(d.id)
     ;(document.activeElement as HTMLElement | null)?.blur()
@@ -43,7 +46,7 @@ export default function App() {
   return (
     <div className="app" ref={top}>
       <header><SearchBox value={q} onChange={type} onEnter={() => { if (!res.answer && res.hits[0]) choose(res.hits[0].dest, res.hits[0].via) }} /></header>
-      {!typing && <QuickButtons onPick={q => { const h = search(q).hits; if (h.length === 1) choose(h[0].dest); else type(q) }} onBrowse={() => { setBrowse(b => !b); setPicked(null) }} browsing={browse} slim={!!sel && !browse && !picked} />}
+      {!typing && <QuickButtons onPick={q => late(() => { const h = search(q).hits; if (h.length === 1) choose(h[0].dest); else type(q) })} onBrowse={() => late(() => { setBrowse(b => !b); setPicked(null) })} browsing={browse} slim={!!sel && !browse && !picked} />}
       <main>
         {typing && <section className="results" aria-live="polite">
           {res.answer && <div className="answer">
@@ -67,7 +70,7 @@ export default function App() {
           {[...new Set(DESTS.map(d => d.area))].map(a => <details key={a}><summary>{a}</summary><div>{DESTS.filter(d => d.area === a).sort((x, y) => x.yomi.localeCompare(y.yomi, 'ja')).map(d => <button key={d.id} onClick={() => choose(d)}>{d.name}</button>)}</div></details>)}
         </section>}
         {!typing && !picked && !browse && sel && <ResultCard dest={sel.d} via={sel.via} onDest={choose} />}
-        {!typing && <FloorMap dest={sel?.d ?? null} onPick={ds => (ds.length === 1 ? choose(ds[0]) : (setPicked(ds), setBrowse(false), top.current?.scrollIntoView({ block: 'start' })))} />}
+        {!typing && <FloorMap dest={sel?.d ?? null} onPick={ds => (ds.length === 1 ? choose(ds[0]) : (history.pushState(null, '', location.href), setPicked(ds), setBrowse(false), top.current?.scrollIntoView({ block: 'start' })))} />}
         {!typing && <footer>地図は公式フロアガイド（2026年11月版）を参考にした略図です。催しや改装で変わることがあります。</footer>}
       </main>
     </div>

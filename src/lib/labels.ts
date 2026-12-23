@@ -4,6 +4,7 @@ export type Box = [number, number, number, number] // 左, 上, 右, 下
 export type Label = { t: string; x: number; y: number; s: number; box: Box }
 type Ask = { t: string; at: P; block?: Box }
 const hit = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]))
+const within = (a: Box, b?: Box) => !!b && a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3]
 export const overlap = (a: Box, b: Box) => hit(a, b) > 0
 const onLine = (line: P[], b: Box) => { let n = 0; for (let i = 1; i < line.length; i++) for (let j = 0; j <= 60; j++) { const x = line[i - 1][0] + ((line[i][0] - line[i - 1][0]) * j) / 60, y = line[i - 1][1] + ((line[i][1] - line[i - 1][1]) * j) / 60; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) n++ } return n }
 /** 英数字は全角の約6割の幅 */
@@ -24,7 +25,7 @@ export function placeLabels(pin: P | null, name: Ask | null, marks: Ask[], line:
   })
   const nameSpots = (): [Label, number][] => !name || !pin ? [] : [13, 12, 10.5].flatMap((px, i) => {
     const s = px * u, w = (wide(name.t) * s) / 2, r = view[2] - pin[0] >= pin[0] - view[0] ? 1 : -1, y = pin[1] - 14 * u
-    return ([[pin[0] + r * (10 * u + w), y, 0], [pin[0] - r * (10 * u + w), y, 2], [pin[0], pin[1] - 24 * u - s * 0.55, 4], [pin[0], (name.block?.[3] ?? pin[1]) + s * 0.7, 6]] as const).map(([cx, cy, n]) => [make(name.t, cx, cy, s, view), n + i] as [Label, number])
+    return ([[pin[0] + r * (10 * u + w), y, 0], [pin[0] - r * (10 * u + w), y, 2], [pin[0], pin[1] - 24 * u - s * 0.55, 4], [pin[0], (name.block?.[3] ?? pin[1]) + s * 0.7, 6], [pin[0], pin[1] - 24 * u - s * 1.7, 9], [pin[0] + r * (w * 0.6), pin[1] - 24 * u - s * 0.55, 7]] as const).map(([cx, cy, n]) => [make(name.t, cx, cy, s, view), n + i] as [Label, number])
   })
   let win: { cost: number; name: Label | null; marks: Label[] } | null = null
   // 目印を置く順を変えて試し、全体でいちばん重ならない組み合わせにする
@@ -33,7 +34,8 @@ export function placeLabels(pin: P | null, name: Ask | null, marks: Ask[], line:
     let sum = 0, n: Label | null = null
     const doName = () => { const c = nameSpots(); if (c.length) { const [l, v] = best(c, put); n = l; sum += v; put.push(l.box) } }
     if (order === 'name') doName()
-    for (const m of marks) { const [l, v] = best(markSpots(m), goal ? [...put, goal] : put) /* 行き先の区画に載せると、店を取り違える */; out.push(l); sum += v; put.push(l.box) }
+    // 目印を行き先の区画に載せると店を取り違えるので、避ける
+    for (const m of marks) { const [l, v] = best(markSpots(m).map(([l, n]) => [l, n + (goal && !within(l.box, m.block) ? (hit(l.box, goal) / (u * u)) * 10 : 0)] as [Label, number]), put); out.push(l); sum += v; put.push(l.box) }
     if (order === 'marks') doName()
     if (!win || sum < win.cost) win = { cost: sum, name: n, marks: out }
   }

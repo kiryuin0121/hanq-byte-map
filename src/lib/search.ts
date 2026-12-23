@@ -1,6 +1,6 @@
 import { DESTS, type Dest } from '../data/dests.ts'
 import { ANSWERS, type Answer } from '../data/answers.ts'
-import { GENRES, ITEM_YOMI } from '../data/keywords.ts'
+import { GENRES, ITEM_SPELL, ITEM_YOMI } from '../data/keywords.ts'
 import { isKana, morae, norm, romaji, similar, type Mora } from './phonetic.ts'
 
 export type Hit = { dest: Dest; score: number; sure: boolean; via?: string }
@@ -10,7 +10,7 @@ type Key = { n: string; m: Mora[]; via?: string; w: number }
 const key = (s: string, w: number, via?: string): Key => { const n = norm(s); return { n, m: isKana(n) ? morae(n) : [], w, via } }
 const INDEX = DESTS.map(d => ({
   d,
-  keys: [key(d.name, 1), key(d.yomi, 1), ...d.alias.map(a => key(a, 0.99)), ...d.items.flatMap(i => [key(i, 0.97, i), ...(ITEM_YOMI[i] ?? []).map(y => key(y, 0.97, i))])].filter(k => k.n),
+  keys: [key(d.name, 1), key(d.yomi, 1), ...d.alias.map(a => key(a, 0.99)), ...d.items.flatMap(i => [key(i, 0.97, i), ...[...(ITEM_YOMI[i] ?? []), ...(ITEM_SPELL[i]?.split('、') ?? [])].map(y => key(y, 0.97, i))])].filter(k => k.n),
 }))
 const TAIL = /(さん)?(って|のとこ(ろ)?(って|は)?|は|の|に|へ|を|が)?(どこ|何処|どちら|どのへん|どの辺|どっち|何階|なんかい|どうやって|場所|ばしょ|行き方|いきかた|に?上がりたい|に行く|行きたい|いきたい|探して|さがして|欲しい|ほしい|買いたい|かいたい|売って|うって|あります|ありますか|ある|ない|近く|ちかく|となり|隣|お隣).*$/
 const HEAD = /^(すみません|すいません|あの|ええと|えっと|ここから|この近くの|この近くに|近くの|ちかくの|一番近い|いちばん近い|最寄りの|もよりの)/

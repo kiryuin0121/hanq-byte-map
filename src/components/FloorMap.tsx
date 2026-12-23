@@ -55,6 +55,8 @@ const FIX: { x: number; y: number; t: string[]; icon: boolean }[] = [
 const scale = (v: View, s: Size) => (v.w / s.w) * 0.62
 /** ピンの先を、区画の上の縁に合わせる（区画の中の店名を隠さないため） */
 const boxOf = (b: Block): Box => { const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }
+/** 区画の中に書いてある店名の範囲 */
+const textBox = (b: Block): Box => { const l = LABEL.get(b.id)!, w = (Math.max(...l.lines.map(wide)) * l.size) / 2, h = (l.lines.length * l.size * 1.12) / 2; return [l.x - w, l.y - h, l.x + w, l.y + h] }
 const topOf = (b: Block): P => { const [x, y] = center(b.pts); let t = Math.min(...b.pts.map(p => p[1])); while (t < y && !inside([x, t + 1], b.pts)) t += 2; return [x, t + 5] }
 /** 道順の線が売場名の上を通るか */
 const crosses = (line: P[], x: number, y: number, w: number, h: number) => line.some((q, i) => i > 0 && Array.from({ length: 41 }, (_, n) => n / 40).some(t => { const p = line[i - 1]; return Math.abs(p[0] + (q[0] - p[0]) * t - x) < w / 2 && Math.abs(p[1] + (q[1] - p[1]) * t - y) < h / 2 }))
@@ -103,6 +105,8 @@ export function FloorMap({ dest, onPick }: { dest: Dest | null; onPick: (d: Dest
   const up = (e: React.PointerEvent) => { touch.current.delete(e.pointerId) }
   const tap = (f: () => void) => () => { if (!moved.current) f() }
   const pickBlock = (b: Block) => onPick(DESTS.filter(d => (COUNTERS.includes(b.id) ? d.id === 'f-' + b.id : d.block === b)))
+  // ＋は、行き先が見えていれば、行き先を動かさずに拡大する
+  const focus = at && at[0] > view.x && at[0] < view.x + view.w && at[1] > view.y && at[1] < view.y + view.h ? at : undefined
   const u = view.w / size.w, k = scale(view, size), full = isFull(view, size)
   const legible = (s: number) => s / u >= 6 // 画面上で読めない大きさの文字は出さない
   const name = !dest ? '' : dest.id === 'f-toilet' ? 'トイレは下の階へ' : dest.kind === 'facility' ? dest.name.replace(/（.*/, '') : (SHORT[dest.name] ?? spoken(dest.name))
@@ -115,18 +119,18 @@ export function FloorMap({ dest, onPick }: { dest: Dest | null; onPick: (d: Dest
   const ir = Math.max(25, 7.5 * u)
   const facs = SHOWN.filter(f => dest?.id !== 'f-' + f.id) // 行き先の設備は、印の代わりにピンを立てる
   // せりふに出る目印のうち、店名が小さすぎるものは大きく書き直す
-  const small = lands.filter(m => !clear(LABEL.get(m.block.id)!.size)), frame: Box = [view.x, view.y, view.x + view.w, view.y + view.h]
-  const put = placeLabels(self ? null : at, self || named ? null : { t: name, at: at ?? [0, 0], block: spot ? boxOf(spot) : undefined }, small.map(m => ({ t: m.t, at: center(m.block.pts), block: boxOf(m.block) })), line, [hereBox, [STAFF[0] - 9 * k, STAFF[1] - 9 * k, STAFF[0] + 9 * k, STAFF[1] + 9 * k]], frame, u, facs.map(f => [f.at[0] - ir, f.at[1] - ir, f.at[0] + ir, f.at[1] + ir]), spot ? boxOf(spot) : null)
+  const small = lands.filter(m => !clear(LABEL.get(m.block.id)!.size)), kept: Box[] = lands.filter(m => !small.includes(m)).map(m => textBox(m.block)), frame: Box = [view.x, view.y, view.x + view.w, view.y + view.h]
+  const put = placeLabels(self ? null : at, self || named ? null : { t: name, at: at ?? [0, 0], block: spot ? boxOf(spot) : undefined }, small.map(m => ({ t: m.t, at: center(m.block.pts), block: boxOf(m.block) })), line, [hereBox, ...kept, [STAFF[0] - 9 * k, STAFF[1] - 9 * k, STAFF[0] + 9 * k, STAFF[1] + 9 * k]], frame, u, facs.map(f => [f.at[0] - ir, f.at[1] - ir, f.at[0] + ir, f.at[1] + ir]), spot ? boxOf(spot) : null)
   return (
     <section className="map">
-      <div className="zoom"><b>地下1階{full && <small>拡大すると店名が出ます</small>}</b><button aria-label="拡大" disabled={isClosest(view)} onClick={() => zoom(0.6)}>＋</button><button aria-label="縮小" disabled={full} onClick={() => zoom(1 / 0.6)}>－</button><button disabled={full} onClick={() => setView(clampView(CONTENT, size))}>全体</button>{dest && <button onClick={() => setView(fit)}>道順</button>}</div>
+      <div className="zoom"><b>地下1階{full && <small>拡大すると店名が出ます</small>}</b><button aria-label="拡大" disabled={isClosest(view)} onClick={() => zoom(0.6, focus)}>＋</button><button aria-label="縮小" disabled={full} onClick={() => zoom(1 / 0.6)}>－</button><button disabled={full} onClick={() => setView(clampView(CONTENT, size))}>全体</button>{dest && <button onClick={() => setView(fit)}>道順</button>}</div>
       <svg ref={svg} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} style={{ touchAction: full ? 'pan-y' : 'none' }} role="group" aria-label="地下1階の地図"
         onPointerDown={e => { if (!touch.current.size) moved.current = false; touch.current.set(e.pointerId, [e.clientX, e.clientY]) }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
         {BASE}
         {BLOCKS.map(b => {
           const l = LABEL.get(b.id)!, read = legible(l.size), on = !!dest && (dest.block === b || dest.id === 'f-' + b.id), again = small.some(m => m.block === b) || (on && !named && l.count === 1), lines = again ? [] : read ? l.lines : l.count > 1 && legible(26) ? [l.count + '店'] : [], s = read ? l.size : 26
           return (
-            <g key={b.id} className={`block ${b.cat}${b.id === 'hibika' ? ' here' : ''}${on ? ' on' : small.some(m => m.block === b) ? ' land' : ''}`} onClick={tap(() => pickBlock(b))}>
+            <g key={b.id} className={`block ${b.cat}${b.id === 'hibika' ? ' here' : ''}${on ? ' on' : small.some(m => m.block === b) ? ' land' : ''}`} data-land={lands.some(m => m.block === b && !small.includes(m)) || undefined} onClick={tap(() => pickBlock(b))}>
               <polygon points={str(b.pts)} />
               {b.id !== 'hibika' && !(on && b.id === 'info') && <g transform={`rotate(${l.rot} ${l.x} ${l.y})`}>{lines.map((t, i) => <text key={i} x={l.x} y={l.y + (i - (lines.length - 1) / 2) * s * 1.12 + s * 0.35} fontSize={s} className={on && read && (t === name || l.count === 1) ? 'hit' : undefined}>{t}</text>)}</g>}
             </g>
