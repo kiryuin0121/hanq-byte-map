@@ -1,8 +1,8 @@
 // 地図の見える範囲の計算。どう動かしても、地図の外へは出ない
 export type View = { x: number; y: number; w: number; h: number }
 export type Size = { w: number; h: number }
-/** 地図の全範囲（まわりに少し余白、上はピン、左は現在地の文字の分） */
-export const CONTENT: View = { x: -190, y: -150, w: 2100, h: 2160 }
+/** 地図の全範囲（まわりに少し余白） */
+export const CONTENT: View = { x: -50, y: 10, w: 2015, h: 1870 }
 const MIN_W = 340
 
 /** 画面の縦横比に合わせ、拡大率と位置を範囲内に収める */

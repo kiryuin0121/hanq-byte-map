@@ -7,12 +7,22 @@ import { QuickButtons } from './components/QuickButtons.tsx'
 import { ResultCard } from './components/ResultCard.tsx'
 import { FloorMap } from './components/FloorMap.tsx'
 
+import { stored } from './lib/offline.ts'
 const fromHash = () => { try { return destById(decodeURIComponent(location.hash.slice(1))) } catch { return undefined } }
+// 開き直したとき・再読み込みしたときは、前の案内を残さず最初の画面から始める
+if (location.hash) history.replaceState(null, '', location.pathname)
 export default function App() {
   const [q, setQ] = useState('')
-  const [sel, setSel] = useState<{ d: Dest; via?: string } | null>(() => { const d = fromHash(); return d ? { d } : null })
+  const [sel, setSel] = useState<{ d: Dest; via?: string } | null>(null)
   const [picked, setPicked] = useState<Dest[] | null>(null)
   const [browse, setBrowse] = useState(false)
+  // 圏外で開けるだけのファイルがそろったか
+  const [saved, setSaved] = useState(false)
+  useEffect(() => { const f = () => { stored().then(setSaved) }; f(); addEventListener('b1-saved', f); return () => removeEventListener('b1-saved', f) }, [])
+  // 裏で新しい版が届いたら、何もしていないときに限って入れ替える
+  const idle = useRef(true)
+  useEffect(() => { idle.current = !sel && !q && !picked && !browse })
+  useEffect(() => { let fresh = false; const go = () => { if (fresh && idle.current) location.reload() }, f = (e: MessageEvent) => { if (e.data?.type === 'fresh') { fresh = true; go() } }, t = setInterval(go, 3000); navigator.serviceWorker?.addEventListener('message', f); return () => { clearInterval(t); navigator.serviceWorker?.removeEventListener('message', f) } }, [])
   const top = useRef<HTMLDivElement>(null)
   const res = useMemo(() => search(q), [q])
 
@@ -29,6 +39,7 @@ export default function App() {
     top.current?.scrollIntoView({ block: 'start' })
   }
   const type = (s: string) => { setQ(s); setPicked(null); setBrowse(false) }
+  const close = () => { history.pushState(null, '', location.pathname); setSel(null); scrollTo(0, 0) }
   const typing = q.trim() !== ''
   // 似方が弱い候補しかないときは、店名を聞き返さず「見当たりません」を先に出す
   const weak = !res.hits.length && !res.answer && (res.maybe[0]?.score ?? 0) < SURE_ENOUGH
@@ -48,8 +59,8 @@ export default function App() {
   return (
     <div className="app" ref={top}>
       <header><SearchBox value={q} onChange={type} onEnter={() => { if (!res.answer && res.hits[0]) choose(res.hits[0].dest, res.hits[0].via) }} /></header>
-      {!typing && <QuickButtons onPick={q => late(() => { const h = search(q).hits; if (h.length === 1) choose(h[0].dest); else type(q) })} onBrowse={() => late(() => { setBrowse(b => !b); setPicked(null) })} browsing={browse} slim={!!sel && !browse && !picked} />}
-      <main>
+      {!typing && <QuickButtons onPick={q => late(() => { const h = search(q).hits; if (h.length === 1) choose(h[0].dest); else type(q) })} onBrowse={() => late(() => { setBrowse(b => !b); setPicked(null) })} browsing={browse} />}
+      <main className={!typing && !browse && (sel || picked) ? 'guide' : undefined}>
         {typing && <section className="results" aria-live="polite">
           {res.answer && <div className="answer">
             <h1>{res.answer.title}</h1>
@@ -67,13 +78,13 @@ export default function App() {
           </>}
           {!res.hits.length && !res.answer && !weak && none}
         </section>}
+        {!typing && !browse && <FloorMap dest={sel?.d ?? null} whole={!sel && !picked} onPick={ds => (ds.length === 1 ? choose(ds[0]) : (picked || history.pushState(null, '', location.href), setPicked(ds), setBrowse(false), top.current?.scrollIntoView({ block: 'start' })))} />}
         {!typing && picked && <section className="results"><h2>この売場のお店</h2><ul>{picked.map(d => row({ dest: d, score: 1, sure: true }))}</ul></section>}
         {!typing && browse && <section className="browse">
-          {[...new Set(DESTS.map(d => d.area))].map(a => <details key={a}><summary>{a}</summary><div>{DESTS.filter(d => d.area === a).sort((x, y) => x.yomi.localeCompare(y.yomi, 'ja')).map(d => <button key={d.id} onClick={() => choose(d)}>{d.name}</button>)}</div></details>)}
+          {[...new Set(DESTS.map(d => d.area))].map(a => <details key={a}><summary>{a}</summary><div className="names">{DESTS.filter(d => d.area === a).sort((x, y) => x.yomi.localeCompare(y.yomi, 'ja')).map(d => <button key={d.id} onClick={() => choose(d)}>{d.name}</button>)}</div></details>)}
         </section>}
-        {!typing && !picked && !browse && sel && <ResultCard dest={sel.d} via={sel.via} onDest={choose} />}
-        {!typing && <FloorMap dest={sel?.d ?? null} onPick={ds => (ds.length === 1 ? choose(ds[0]) : (picked || history.pushState(null, '', location.href), setPicked(ds), setBrowse(false), top.current?.scrollIntoView({ block: 'start' })))} />}
-        {!typing && <footer>地図は公式フロアガイド（2026年11月版）を参考にした略図です。催しや改装で変わることがあります。</footer>}
+        {!typing && !picked && !browse && sel && <ResultCard dest={sel.d} via={sel.via} onDest={choose} onClose={close} />}
+        {!typing && (browse || (!sel && !picked)) && <footer>地図は公式フロアガイド（2026年11月版）を参考にした略図です。催しや改装で変わることがあります。{saved && <span>この端末に保存済みです。圏外でも使えます。</span>}</footer>}
       </main>
     </div>
   )

@@ -1,53 +1,122 @@
-:root { --ink: #2b2226; --sub: #6d5f65; --line: #ddd3d6; --accent: #6b1f35; --go: #d92c20; color-scheme: light; --yogashi: #bfe0dc; --wagashi: #cbdaf6; --sozai: #e5cfeb; --pan: #dbe3b8; --event: #f3e2a4; --service: #e3d3c5 }
+/*
+  色が付くのは地図と、地図を指す案内板だけ。操作の部品は濃紺と白に抑える。
+  文字は 12 / 14 / 16 / 19 / 24px の5段、余白は4の倍数。
+*/
+@font-face { font-family: 'B1 Gothic'; font-weight: 400; font-display: swap; src: url('./fonts/japanese-400.woff2') format('woff2') }
+@font-face { font-family: 'B1 Gothic'; font-weight: 700; font-display: swap; src: url('./fonts/japanese-700.woff2') format('woff2') }
+@font-face { font-family: 'B1 Gothic'; font-weight: 400; font-display: swap; src: url('./fonts/latin-400.woff2') format('woff2'); unicode-range: U+20-7E }
+@font-face { font-family: 'B1 Gothic'; font-weight: 700; font-display: swap; src: url('./fonts/latin-700.woff2') format('woff2'); unicode-range: U+20-7E }
+:root {
+  color-scheme: light;
+  --ink: #14264a; --quiet: #56627a; --rule: #d3d9e3; --field: #eaeef4; --ground: #dfe4ec;
+  --route: #d7261e; --you: #1463d8;
+  --yogashi: #b9dfd8; --wagashi: #c3d5f5; --sozai: #e2caea; --pan: #d9e2ac; --event: #f6e29a; --service: #e2d0c0;
+  --gutter: 16px; --head: calc(60px + env(safe-area-inset-top)); --tabs: calc(58px + env(safe-area-inset-bottom));
+}
 * { box-sizing: border-box }
-html { -webkit-text-size-adjust: 100% }
-body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.6 -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif }
-button { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 8px; min-height: 44px; padding: 6px 13px; cursor: pointer; touch-action: manipulation }
-button:active { background: #f4eaed }
-:focus-visible { outline: 3px solid #2867c7; outline-offset: 2px }
-.app { max-width: 720px; margin: 0 auto; padding: 0 14px calc(20px + env(safe-area-inset-bottom)) }
-header { position: sticky; top: 0; z-index: 5; background: #fff; padding: calc(10px + env(safe-area-inset-top)) 0 8px }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--head) }
+body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.6 'B1 Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif; -webkit-tap-highlight-color: transparent }
+h1, h2, p, ul, blockquote { margin: 0; padding: 0 }
+ul { list-style: none }
+button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; min-height: 44px; cursor: pointer; touch-action: manipulation }
+button:active, summary:active { background: var(--field) }
+:focus-visible { outline: 3px solid var(--you); outline-offset: -3px }
+.app { max-width: 720px; margin: 0 auto; padding-bottom: calc(var(--tabs) + 16px) }
+
+/* 検索 */
+header { position: sticky; top: 0; z-index: 5; background: #fff; padding: calc(8px + env(safe-area-inset-top)) 8px 8px }
 form { position: relative }
-input { width: 100%; height: 52px; font-size: 18px; color: var(--ink); background: #fff; border: 2px solid var(--accent); border-radius: 10px; padding: 0 50px 0 14px }
-input::placeholder { color: #85767c; font-size: 16px }
-form button { position: absolute; right: 4px; top: 4px; border: 0; width: 44px; padding: 0 }
-nav { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 12px }
-nav button { padding: 6px 10px; font-size: 15px; font-weight: 600 }
-.card { border-top: 1px solid var(--line); padding: 10px 0 12px }
-h1 { font-size: 20px; line-height: 1.4; margin: 0 0 8px }
-h1 small { font-size: 15px; font-weight: 500; color: var(--sub) }
-h1 span { font-size: 13px; font-weight: 500; color: var(--sub); margin-left: 8px; white-space: nowrap }
-.hand { display: flex; align-items: center; gap: 13px }
-.hand svg { width: 74px; flex: none } .hand circle { fill: #fbeef1 } .hand path { fill: var(--go) }
-.hand p { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.45 } .hand small { display: block; font-weight: 400; font-size: 13px; color: var(--sub) }
-.card blockquote { margin: 11px 0; font-size: 21px; line-height: 1.65; font-weight: 600; text-wrap: pretty }
-details { border-top: 1px solid var(--line) } summary { min-height: 44px; padding: 9px 0; cursor: pointer; color: var(--accent); font-weight: 600 } details p { margin: 0 0 12px }
-.chips, .browse details div { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 12px }
-.results ul { list-style: none; margin: 0; padding: 0 } .results li { border-bottom: 1px solid var(--line) }
-.results li button { width: 100%; border: 0; border-radius: 0; text-align: left; padding: 10px 2px } .results b { display: block; font-size: 18px; line-height: 1.4 } .results span { color: var(--sub); font-size: 14px }
-.results h2 { font-size: 16px; margin: 16px 0 2px } .ask { margin: 0 0 4px; color: var(--sub) }
-.none { padding: 14px 0 } .none p { margin: 0 } .none blockquote { margin: 8px 0 14px; font-size: 19px; font-weight: 600 }
-.map { position: relative; border-top: 1px solid var(--line) }
-.map svg { display: block; width: 100%; aspect-ratio: 1; max-height: 62vh; overflow: hidden; user-select: none; -webkit-user-select: none; background: #f7f4f2 }
+form > svg { position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2.4; pointer-events: none }
+input { display: block; width: 100%; height: 44px; font: 16px/1 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; color: var(--ink); background: var(--field); border: 0; border-radius: 6px; padding: 0 48px 0 42px; -webkit-appearance: none; appearance: none }
+input::placeholder { color: var(--quiet); opacity: 1 }
+form button { position: absolute; right: 0; top: 0; width: 44px; display: grid; place-items: center }
+form button svg { width: 16px; stroke: var(--ink); stroke-width: 2.4 }
+
+/* 設備（画面の下端） */
+nav { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #fff; border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom) }
+nav button { flex: 1 1 auto; max-width: 144px; min-width: 0; height: 57px; padding: 4px 2px 0; font-size: 12px; line-height: 16px; white-space: nowrap }
+nav svg { display: block; width: 28px; height: 28px; margin: 0 auto 2px; fill: var(--ink) }
+nav [aria-expanded=true] { box-shadow: inset 0 3px var(--ink); font-weight: 700 }
+
+/* 案内板 */
+.sign { display: flex; align-items: stretch; background: var(--ink); color: #fff; min-height: 64px }
+.sign > svg { flex: none; width: 64px; background: var(--route); fill: #fff; padding: 10px }
+.sign div { flex: 1; min-width: 0; align-self: center; padding: 8px var(--gutter) }
+h1 { font-size: 24px; line-height: 1.25; font-weight: 700 }
+h1 small { font-size: 14px; font-weight: 400; margin-left: 10px; white-space: nowrap }
+.sign button { flex: none; width: 48px; display: grid; place-items: center } .sign button svg { width: 16px; stroke: #fff; stroke-width: 2.2 } .sign button:active { background: #2c4070 }
+.sign p { font-size: 14px; line-height: 1.4; margin-top: 4px }
+.long h1 { font-size: 19px }
+blockquote { font-size: 18px; line-height: 1.7; text-wrap: pretty }
+.card blockquote { padding: 12px var(--gutter) 16px }
+.way { margin: 0 var(--gutter); padding: 14px 0 16px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px }
+.way h2 { grid-column: 1 / -1; font-size: 16px; font-weight: 700; margin-bottom: 8px }
+.way h3 { margin: 0 0 4px; font-size: 14px; font-weight: 700; border-bottom: 2px solid var(--ink) }
+.way li { font-size: 14px; line-height: 1.5; padding: 5px 0; border-bottom: 1px solid var(--rule) }
+details { margin: 0 var(--gutter); border-top: 1px solid var(--rule) }
+summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::after { content: ''; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg) }
+[open] > summary::after { margin-top: 4px; transform: rotate(225deg) }
+[open] > summary { font-weight: 700 }
+details p { padding-bottom: 16px }
+.names { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; padding-bottom: 12px }
+.names button { text-align: left; line-height: 1.35; padding: 8px 0 }
+
+/* 検索結果・一覧 */
+.results, .browse { padding-top: 4px }
+.results h2 { font-size: 14px; line-height: 1.5; padding: 20px var(--gutter) 4px }
+.results li { margin: 0 var(--gutter); border-bottom: 1px solid var(--rule) }
+.results li button { width: 100%; text-align: left; padding: 11px 0 }
+.results b { display: block; font-size: 19px; line-height: 1.35 }
+.results span { display: block; color: var(--quiet); font-size: 14px; line-height: 1.5 }
+.ask { padding: 0 var(--gutter) 4px }
+.none { padding: 20px var(--gutter) } .none blockquote { margin: 8px 0 16px }
+.none button { width: 100%; min-height: 48px; background: var(--ink); color: #fff; border-radius: 6px }
+.answer blockquote { padding: 16px var(--gutter) 12px } .answer p { padding: 0 var(--gutter) 12px }
+.answer h1 { background: var(--ink); color: #fff; padding: 14px var(--gutter) }
+.browse details:first-child { border-top: 0 }
+
+/* 地図 */
+.map { position: relative }
+.map > svg { display: block; width: 100%; height: clamp(42svh, var(--need, 0px), 100svh - var(--head) - var(--tabs) - 148px); min-height: 260px; overflow: hidden; user-select: none; -webkit-user-select: none; background: var(--ground) }
+.map.whole > svg { height: min(100vw, 100svh - var(--head) - var(--tabs) - 76px) }
 .map text { text-anchor: middle; fill: var(--ink) }
-.floor { fill: #fff } .wall { fill: none; stroke: #bfb4b0; stroke-width: 9; stroke-linejoin: round }
-.tint { opacity: .33 } .tint polygon { stroke-width: 44; stroke-linejoin: round }
-.yogashi, .block.yogashi polygon { fill: var(--yogashi); stroke: var(--yogashi); background: var(--yogashi) } .wagashi, .block.wagashi polygon { fill: var(--wagashi); stroke: var(--wagashi); background: var(--wagashi) } .sozai, .block.sozai polygon { fill: var(--sozai); stroke: var(--sozai); background: var(--sozai) } .pan, .block.pan polygon { fill: var(--pan); stroke: var(--pan); background: var(--pan) } .event, .block.event polygon { fill: var(--event); background: var(--event) } .service, .block.service polygon { fill: var(--service); background: var(--service) }
-.block { cursor: pointer; stroke: none } .block polygon { stroke: #fff !important; stroke-width: 2 } .block text { stroke: none }
-.block.here polygon { fill: #dcE8fb; stroke: #1a66d6 !important; stroke-width: 4 } .block.on polygon { fill: #ffe08a; stroke: var(--go) !important; stroke-width: 4 }
-.solid { fill: #f1efee; stroke: #8f8583; stroke-width: 2 } .solid.void { fill: #fafafa; stroke: #ccc } .solid.stairs { stroke-dasharray: 6 4 } .fix { font-size: 20px }
-.map .area { font-size: 34px; font-weight: 700; stroke: #fff; stroke-width: 7; paint-order: stroke; pointer-events: none } .area.v { writing-mode: vertical-rl }
-.fac { cursor: pointer } .fac circle { fill: #fff; stroke: #6d5f65; stroke-width: 2 } .fac text { font-size: 27px }
-.route { fill: none; stroke: var(--go); stroke-linejoin: round; stroke-linecap: round; pointer-events: none } .route.back { stroke: #fff }
-.me, .pin { pointer-events: none } .me path { fill: none; stroke: #1a66d6 } .halo { fill: #1a66d6; opacity: .2 } .dot { fill: #1a66d6; stroke: #fff }
-.pin path { fill: #d92c20; stroke: #fff; stroke-width: 1.6 } .pin circle { fill: #fff } .map .me text, .map .pin text { font-weight: 700; stroke: #fff; stroke-linejoin: round; paint-order: stroke } .map .me text { fill: #1552ae } .map .pin text { fill: #b51f15 }
-.zoom { display: flex; gap: 6px; padding: 8px 0; align-items: center } .zoom b { margin-right: auto } .zoom button { min-width: 44px; padding: 0 9px; font-weight: 600 }
-.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 9px 0; padding: 0; font-size: 14px } .legend i { display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; border-radius: 3px }
-footer { color: var(--sub); font-size: 13px }
-.answer { padding: 12px 0 4px } .answer blockquote { margin: 8px 0; font-size: 21px; line-height: 1.6; font-weight: 600; text-wrap: pretty } .answer p { margin: 8px 0; color: var(--sub) }
-nav.slim { flex-wrap: nowrap; overflow-x: auto; margin-right: -14px; padding-right: 14px; scrollbar-width: none } nav.slim button { flex: none }
-.zoom button:disabled { color: #a79ba0; background: #f7f4f2; cursor: default } .zoom small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); line-height: 1.3 }
-.map .hit { font-weight: 700; fill: #a30b24 }
-.block.here.on polygon { fill: #dce8fb; stroke: #1a66d6 !important }
-.map .mark { font-weight: 700; stroke: #fff; stroke-linejoin: round; paint-order: stroke; pointer-events: none } .updown { fill: #5b4e54; pointer-events: none } .fac text { font-weight: 700; fill: #5b4e54 }
-.block.land polygon { stroke: #5b4e54 !important; stroke-width: 4 }
+.floor { fill: #fff } .wall { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linejoin: round }
+.tint { opacity: .3 } .tint polygon { stroke-width: 44; stroke-linejoin: round }
+.yogashi { --c: var(--yogashi) } .wagashi { --c: var(--wagashi) } .sozai { --c: var(--sozai) } .pan { --c: var(--pan) } .event { --c: var(--event) } .service { --c: var(--service) }
+.tint polygon { fill: var(--c); stroke: var(--c) }
+.block { cursor: pointer } .block polygon { fill: var(--c); stroke: #fff; stroke-width: 3 }
+.block.here polygon { fill: #d6e5fd; stroke: var(--you); stroke-width: 4 }
+.block.on polygon { fill: #ffd84d; stroke: var(--route); stroke-width: 5 }
+.block.here.on polygon { fill: #d6e5fd; stroke: var(--you) }
+.block.land polygon { stroke: var(--ink); stroke-width: 4 }
+.solid { fill: #cdd4df; stroke: none } .solid.void { fill: #eef1f5 } .solid.stairs { fill: #dde2ea } .fix { font-size: 20px }
+.map .area { font-weight: 700; stroke: #fff; paint-order: stroke; stroke-linejoin: round; pointer-events: none } .area.v { writing-mode: vertical-rl }
+.fac { cursor: pointer } .fac circle { fill: var(--ink); stroke: #fff; stroke-width: 3 } .map .fac text { font-weight: 700; fill: #fff }
+.updown { fill: var(--ink); pointer-events: none }
+.route { fill: none; stroke: var(--route); stroke-linejoin: round; stroke-linecap: round; pointer-events: none } .route.back { stroke: #fff }
+.me, .pin { pointer-events: none } .me path { fill: none; stroke: var(--you) } .halo { fill: var(--you); opacity: .2 } .dot { fill: var(--you); stroke: #fff }
+.pin path { fill: var(--route); stroke: #fff; stroke-width: 1.6 } .pin circle { fill: #fff }
+.map .me text, .map .pin text, .map .mark { font-weight: 700; stroke: #fff; stroke-linejoin: round; paint-order: stroke } .map .me text { fill: #0f4fb0 } .map .pin text { fill: #b3170f } .map .mark { pointer-events: none }
+.map .hit { font-weight: 700; fill: #a30b14 } .map .seen { font-weight: 700 } .tall { writing-mode: vertical-rl }
+.zoom { position: absolute; width: 56px; background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px var(--ink); font-size: 14px }
+.zoom.bl { left: 8px; bottom: 8px } .zoom.br { right: 8px; bottom: 8px } .zoom.tl { left: 8px; top: 8px } .zoom.tr { right: 8px; top: 8px }
+.legend { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 12px var(--gutter) 0; font-size: 14px; line-height: 24px } .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; background: var(--c); box-shadow: 0 0 0 1px rgb(20 38 74 / .25) }
+.tip { font-size: 16px; padding: 16px var(--gutter) 0 }
+footer span { display: block; color: var(--ink) }
+footer { color: var(--quiet); font-size: 12px; padding: 8px var(--gutter) 0 }
+
+/* 横向き・広い画面: 地図の右に案内を置く */
+@media (min-width: 640px) {
+  .app { max-width: 1080px }
+  main.guide { display: grid; grid-template-columns: 1fr 1fr; align-items: start }
+  .guide .map > svg { height: calc(100svh - var(--head) - var(--tabs)) }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --tabs: 0px }
+  header { padding-right: 408px }
+  nav { top: env(safe-area-inset-top); bottom: auto; left: auto; width: 400px; border: 0; padding: 0; z-index: 6 } nav svg { display: none } nav button { height: 60px; padding: 0 }
+  .map.whole > svg { height: calc(100svh - var(--head)) }
+}
+@media (max-width: 350px) { nav button { font-size: 11px; letter-spacing: -.04em } }
