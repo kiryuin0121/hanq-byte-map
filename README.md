@@ -47,3 +47,12 @@ TypeScriptとReactで開発し、Viteでビルドして、GitHub Pagesで公開�
    ```sh
    npm run dev
    ```
+
+## 開発メモ
+
+- 店: `src/data/shops.ts`
+- 検索語: `src/data/keywords.ts`
+- せりふ: `src/data/scripts.ts`
+- 地図: `src/data/map.ts`
+- 商品が出典ページに載っているかの照合: `node --experimental-strip-types scripts/verify-items.mjs`
+- フォントはBIZ UDPゴシック（ライセンスは `src/fonts/LICENSE.txt`）
