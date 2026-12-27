@@ -48,7 +48,7 @@ TypeScriptとReactで開発し、Viteでビルドして、GitHub Pagesで公開�
    npm run dev
    ```
 
-## 開発メモ
+## 主なファイル
 
 - 店: `src/data/shops.ts`
 - 検索語: `src/data/keywords.ts`
